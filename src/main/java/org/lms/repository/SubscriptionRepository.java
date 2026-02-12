@@ -1,0 +1,37 @@
+package org.lms.repository;
+
+import org.lms.entity.Subscription;
+import org.lms.entity.Subscription.SubscriptionStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface SubscriptionRepository extends JpaRepository<Subscription, Long> {
+    List<Subscription> findByCustomerId(Long customerId);
+    
+    @Query("SELECT s FROM Subscription s WHERE s.customer.id = :customerId " +
+           "ORDER BY s.createdAt DESC")
+    Page<Subscription> findByCustomerIdOrderByCreatedAtDesc(@Param("customerId") Long customerId, Pageable pageable);
+    
+    Optional<Subscription> findByCustomerIdAndStatus(Long customerId, SubscriptionStatus status);
+    
+    @Query("SELECT s FROM Subscription s WHERE s.customer.id = :customerId " +
+           "AND s.status = 'ACTIVE' " +
+           "AND s.expiresAt > CURRENT_TIMESTAMP")
+    Optional<Subscription> findActiveSubscriptionByCustomerId(@Param("customerId") Long customerId);
+    
+    @Query("SELECT s FROM Subscription s WHERE " +
+           "(:status IS NULL OR s.status = :status) " +
+           "ORDER BY s.createdAt DESC")
+    Page<Subscription> findAllWithStatus(@Param("status") SubscriptionStatus status, Pageable pageable);
+    
+    @Query("SELECT COUNT(s) FROM Subscription s WHERE s.status = :status")
+    Long countByStatus(@Param("status") SubscriptionStatus status);
+}
